@@ -1,134 +1,232 @@
+
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "../styles/login.css";
 
 function Login() {
-  const [senhaVisivel, setSenhaVisivel] = useState(false);
-  const [lembrarAcesso, setLembrarAcesso] = useState(true);
+  const navigate = useNavigate();
 
-  function handleSubmit(event) {
+  const [email, setEmail] = useState(
+    localStorage.getItem("emailSalvo") || ""
+  );
+  const [senha, setSenha] = useState("");
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [lembrar, setLembrar] = useState(
+    Boolean(localStorage.getItem("emailSalvo"))
+  );
+  const [erro, setErro] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleLogin(event) {
     event.preventDefault();
 
-    alert("A autenticação será implementada na próxima etapa.");
+    setErro("");
+
+    if (!email.trim() || !senha) {
+      setErro("Informe seu e-mail e sua senha.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL;
+
+      if (!apiUrl) {
+        throw new Error("A URL da API não está configurada.");
+      }
+
+      const response = await fetch(
+        `${apiUrl}/api/auth/login`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: email.trim().toLowerCase(),
+            senha,
+          }),
+        }
+      );
+
+      const texto = await response.text();
+
+      let dados = {};
+
+      if (texto.trim()) {
+        try {
+          dados = JSON.parse(texto);
+        } catch {
+          throw new Error(
+            "O servidor retornou uma resposta inválida."
+          );
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          dados.erro ||
+          dados.error ||
+          `Erro ao realizar login (${response.status}).`
+        );
+      }
+
+      if (!dados.token) {
+        throw new Error(
+          "O servidor não retornou o token de acesso."
+        );
+      }
+
+      // Salva os dados da sessão
+      sessionStorage.setItem("token", dados.token);
+
+      sessionStorage.setItem(
+        "usuario",
+        JSON.stringify(dados.usuario || {})
+      );
+
+      // Salva ou remove o e-mail lembrado
+      if (lembrar) {
+        localStorage.setItem("emailSalvo", email.trim());
+      } else {
+        localStorage.removeItem("emailSalvo");
+      }
+
+      // Limpa a senha do estado
+      setSenha("");
+
+      // Vai para a tela Home
+      navigate("/home", { replace: true });
+
+    } catch (error) {
+      console.error("Erro ao realizar login:", error);
+
+      if (error instanceof TypeError) {
+        setErro(
+          "Não foi possível conectar ao servidor. Verifique se o backend está funcionando."
+        );
+      } else {
+        setErro(
+          error.message || "Não foi possível realizar o login."
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function recuperarSenha() {
+    setErro("A recuperação de senha ainda não está disponível.");
   }
 
   return (
     <div className="login-container">
-      <section className="login-apresentacao">
-        <div className="login-logo-container">
-          <img
-            src="/logo-controle-fiados.png"
-            alt="Controle de Fiados"
-            className="login-logo"
-          />
+
+      <div className="login-lateral">
+        <div className="login-logo">
+          <h1>Controle de Fiados</h1>
+          <p>Cantina IFAL</p>
         </div>
 
-        <div className="login-apresentacao-texto">
-          <h1>
-            Simplifique o controle e
-            <br />
-            gestão do seu negócio
-          </h1>
-
+        <div className="login-mensagem">
+          <h2>Bem-vindo de volta!</h2>
           <p>
-            Uma plataforma integrada, segura e
-            inteligente adaptada para o seu perfil
-            comercial de forma ágil.
+            Gerencie os fiados, acompanhe pagamentos e mantenha
+            o controle da cantina em um só lugar.
           </p>
         </div>
-      </section>
 
-      <section className="login-area">
-        <div className="login-card">
+        <div className="login-rodape">
+          Sistema de Controle de Fiados
+        </div>
+      </div>
+
+      <div className="login-conteudo">
+        <form className="login-card" onSubmit={handleLogin}>
+
           <div className="login-titulo">
-            <h2>Seja bem-vindo</h2>
-            <p>Preencha suas credenciais de acesso.</p>
+            <h2>Entrar na sua conta</h2>
+            <p>Informe seus dados para acessar o sistema.</p>
           </div>
 
-          <div className="login-perfil">
-            <label>PERFIL DE ACESSO</label>
+          <div className="login-campo">
+            <label htmlFor="email">E-mail</label>
 
-            <div className="login-perfil-adm">
-              Administrador
-            </div>
+            <input
+              id="email"
+              type="email"
+              placeholder="Digite seu e-mail"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="username"
+              required
+            />
           </div>
 
-          <form onSubmit={handleSubmit}>
-            <div className="login-campo">
-              <label htmlFor="email">ENDEREÇO DE E-MAIL</label>
+          <div className="login-campo">
+            <label htmlFor="senha">Senha</label>
 
-              <div className="login-input-container">
-                <span className="login-icone">✉</span>
-
-                <input
-                  type="email"
-                  id="email"
-                  placeholder="seuemail@empresa.com.br"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="login-campo">
-              <label htmlFor="senha">SENHA DE ACESSO</label>
-
-              <div className="login-input-container">
-                <span className="login-icone">♙</span>
-
-                <input
-                  type={senhaVisivel ? "text" : "password"}
-                  id="senha"
-                  placeholder="Digite sua senha"
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="login-olho"
-                  onClick={() => setSenhaVisivel(!senhaVisivel)}
-                  aria-label={
-                    senhaVisivel ? "Ocultar senha" : "Mostrar senha"
-                  }
-                >
-                  {senhaVisivel ? "◉" : "◎"}
-                </button>
-              </div>
-            </div>
-
-            <div className="login-opcoes">
-              <label className="login-lembrar">
-                <input
-                  type="checkbox"
-                  checked={lembrarAcesso}
-                  onChange={(event) =>
-                    setLembrarAcesso(event.target.checked)
-                  }
-                />
-
-                <span>Lembrar acesso</span>
-              </label>
+            <div className="login-senha">
+              <input
+                id="senha"
+                type={mostrarSenha ? "text" : "password"}
+                placeholder="Digite sua senha"
+                value={senha}
+                onChange={(event) => setSenha(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
 
               <button
                 type="button"
-                className="login-esqueci"
-                onClick={() =>
-                  alert("A recuperação de senha será implementada depois.")
-                }
+                className="login-mostrar-senha"
+                onClick={() => setMostrarSenha(!mostrarSenha)}
               >
-                Esqueci minha senha
+                {mostrarSenha ? "Ocultar" : "Mostrar"}
               </button>
             </div>
+          </div>
 
-            <button type="submit" className="login-botao">
-              Entrar no Painel
+          <div className="login-opcoes">
+            <label className="login-lembrar">
+              <input
+                type="checkbox"
+                checked={lembrar}
+                onChange={(event) => setLembrar(event.target.checked)}
+              />
+              Lembrar meu e-mail
+            </label>
+
+            <button
+              type="button"
+              className="login-esqueci"
+              onClick={recuperarSenha}
+            >
+              Esqueci minha senha
             </button>
-          </form>
+          </div>
 
-          <p className="login-rodape">
-            Problemas para acessar?{" "}
-            <span>Entre em contato com a gerência.</span>
+          {erro && (
+            <div className="login-erro" role="alert">
+              {erro}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className="login-botao"
+            disabled={loading}
+          >
+            {loading ? "Entrando..." : "Entrar"}
+          </button>
+
+          <p className="login-informacao">
+            Acesso exclusivo para o administrador da cantina.
           </p>
-        </div>
-      </section>
+
+        </form>
+      </div>
     </div>
   );
 }

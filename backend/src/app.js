@@ -1,38 +1,55 @@
 
-const express = require('express');
+const express = require("express");
+const cors = require("cors");
+
 const app = express();
 
-const alunosRoutes = require('./routes/alunos');
-const fiadosRoutes = require('./routes/fiados');
-const pagamentosRoutes = require('./routes/pagamentos');
-const authRoutes = require('./routes/auth');
+// Importação das rotas
+const alunosRoutes = require("./routes/alunos");
+const fiadosRoutes = require("./routes/fiados");
+const pagamentosRoutes = require("./routes/pagamentos");
+
+// Configurações gerais
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
 
 app.use(express.json());
 
-// Verificar se a API está funcionando
-app.get('/api/health', (req, res) => {
+// Verificação da API
+app.get("/api/health", (req, res) => {
   res.status(200).json({
-    status: 'ok',
-    message: 'API funcionando'
+    status: "ok",
+    message: "API funcionando",
   });
 });
 
-// Rotas de autenticação
-app.use('/api/auth', authRoutes);
-
 // Rotas de alunos
-app.use('/api/alunos', alunosRoutes);
+app.use("/api/alunos", alunosRoutes);
 
 // Rotas de fiados
-app.use('/api/fiados', fiadosRoutes);
+app.use("/api/fiados", fiadosRoutes);
 
 // Rotas de pagamentos
-app.use('/api/pagamentos', pagamentosRoutes);
+app.use("/api/pagamentos", pagamentosRoutes);
+
+// Tratamento de erros
+app.use((error, req, res, next) => {
+  console.error("Erro na API:", error);
+
+  res.status(500).json({
+    error: "Erro interno do servidor.",
+  });
+});
 
 // Rotas não encontradas
 app.use((req, res) => {
   res.status(404).json({
-    error: 'Rota não encontrada'
+    error: "Rota não encontrada",
   });
 });
 
