@@ -1,10 +1,5 @@
 
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Navigate,
-} from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
@@ -34,29 +29,11 @@ function AppLayout() {
           <div className="page-content">
             <Routes>
               <Route path="/home" element={<Home />} />
-
               <Route path="/alunos" element={<Alunos />} />
-
-              <Route
-                path="/alunos/:id"
-                element={<ContaAluno />}
-              />
-
-              <Route
-                path="/lancamentos"
-                element={<Lancamentos />}
-              />
-
-              <Route
-                path="/relatorios"
-                element={<Relatorios />}
-              />
-
-              <Route
-                path="/configuracoes"
-                element={<Configuracoes />}
-              />
-
+              <Route path="/alunos/:id" element={<ContaAluno />} />
+              <Route path="/lancamentos" element={<Lancamentos />} />
+              <Route path="/relatorios" element={<Relatorios />} />
+              <Route path="/configuracoes" element={<Configuracoes />} />
               <Route path="/perfil" element={<Perfil />} />
 
               <Route
@@ -73,7 +50,7 @@ function AppLayout() {
 
 function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Routes>
         <Route
           path="/"
@@ -85,7 +62,7 @@ function App() {
           element={<AppLayout />}
         />
       </Routes>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
